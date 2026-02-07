@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ТрансФорвард • Оптимальный маршрут</title>
+
+<style>
+body{
+  margin:0;
+  font-family: system-ui;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:white;
+}
+
+header{
+  text-align:center;
+  padding:40px;
+  font-size:32px;
+  font-weight:700;
+}
+
+.container{
+  max-width:900px;
+  margin:auto;
+  background:rgba(255,255,255,0.1);
+  padding:30px;
+  border-radius:20px;
+  backdrop-filter:blur(10px);
+}
+
+label{
+  display:block;
+  margin-top:15px;
+}
+
+input, select{
+  width:100%;
+  padding:10px;
+  border-radius:10px;
+  border:none;
+  margin-top:5px;
+}
+
+button{
+  margin-top:20px;
+  width:100%;
+  padding:14px;
+  border-radius:12px;
+  border:none;
+  font-size:18px;
+  background:#00d4ff;
+  color:black;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.result{
+  margin-top:30px;
+  background:rgba(0,0,0,0.4);
+  padding:20px;
+  border-radius:12px;
+}
+
+img{
+  width:100%;
+  border-radius:16px;
+  margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>🚚 ТрансФорвард — подбор оптимального маршрута</header>
+
+<div class="container">
+
+<label>Откуда</label>
+<select id="from">
+  <option>Москва</option>
+  <option>Нижний Новгород</option>
+  <option>Казань</option>
+</select>
+
+<label>Куда</label>
+<select id="to">
+  <option>Казань</option>
+  <option>Москва</option>
+  <option>Нижний Новгород</option>
+</select>
+
+<label>Вес (кг)</label>
+<input id="weight" type="number" value="1000">
+
+<label>Объём (м³)</label>
+<input id="volume" type="number" value="5">
+
+<label>Критерий</label>
+<select id="mode">
+  <option value="time">Минимальное время</option>
+  <option value="cost">Минимальная стоимость</option>
+  <option value="mix">Баланс</option>
+</select>
+
+<button onclick="findRoute()">Найти маршрут</button>
+
+<div class="result" id="result"></div>
+
+<img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?q=80&w=1600" alt="логистика">
+</div>
+
+
+<script>
+const edges = [
+  {from:"Москва", to:"Нижний Новгород", time:4, cost:6000, type:"🚚 авто"},
+  {from:"Нижний Новгород", to:"Казань", time:3, cost:5000, type:"🚚 авто"},
+  {from:"Москва", to:"Казань", time:8, cost:15000, type:"🚆 поезд"},
+];
+
+function findRoute(){
+  const from = document.getElementById("from").value;
+  const to = document.getElementById("to").value;
+  const mode = document.getElementById("mode").value;
+
+  const routes = [];
+
+  edges.forEach(e=>{
+    if(e.from===from && e.to===to) routes.push([e]);
+  });
+
+  const mid = edges.find(e=>e.from===from);
+  if(mid){
+    const next = edges.find(e=>e.from===mid.to && e.to===to);
+    if(next) routes.push([mid,next]);
+  }
+
+  let best=null;
+  let bestScore=Infinity;
+
+  routes.forEach(route=>{
+    let time=0,cost=0;
+    route.forEach(r=>{time+=r.time;cost+=r.cost});
+
+    let score =
+      mode==="time"? time :
+      mode==="cost"? cost :
+      time + cost/1000;
+
+    if(score<bestScore){
+      bestScore=score;
+      best={route,time,cost};
+    }
+  });
+
+  if(!best){
+    document.getElementById("result").innerHTML="Маршрут не найден";
+    return;
+  }
+
+  let path = best.route.map(r=>`${r.from} ${r.type} → ${r.to}`).join("<br>");
+
+  document.getElementById("result").innerHTML = `
+    <h2>Оптимальный маршрут:</h2>
+    ${path}
+    <br><br>
+    ⏱ Время: ${best.time} ч
+    <br>
+    💰 Стоимость: ${best.cost} ₽
+  `;
+}
+</script>
+
+</body>
+</html>
